@@ -1,0 +1,45 @@
+name: Team Bootstrap Validation
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [develop, main, feat/team-bootstrap, dldnwls07/feat-team-bootstrap]
+
+permissions:
+  contents: read
+
+jobs:
+  validate-team-hygiene:
+    name: validate-team-hygiene
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: team-hygiene-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: true
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22.x
+
+      - name: Verify repository hygiene and secrets
+        run: node scripts/verify-team-hygiene.mjs
+
+      - name: Run automated hygiene tests
+        run: node --test scripts/tests/hygiene.test.mjs
+
+      - name: Write CI step summary
+        if: always()
+        run: |
+          cat << 'EOF' >> "$GITHUB_STEP_SUMMARY"
+          ## Repository Hygiene Validation Summary
+          - **위생 검사 범위**: 공통 비밀 패턴(API 키, 프라이빗 키, 토큰), Git 충돌 마커, 협업 템플릿 존재 여부
+          - **제품 빌드 미실행 안내**: 본 워크플로는 저장소 위생 전용이며 Android(Kotlin), 백엔드(Spring Boot), 웹(React) 제품 빌드 및 단위/통합 테스트는 실행하지 않습니다.
+          EOF
