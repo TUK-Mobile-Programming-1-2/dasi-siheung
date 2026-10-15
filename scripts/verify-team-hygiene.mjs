@@ -31,30 +31,56 @@ const FORBIDDEN_FILE_PATTERNS = [
 ];
 
 // 2. Common secret content patterns
+// Supports plain keys, underscore-prefixed keys (e.g. DB_PASSWORD, MY_API_KEY),
+// and JSON quoted keys (e.g. "password", "api_key").
+const SECRET_KEY_PATTERN =
+  '(?:"?[A-Za-z0-9_]*(?:api_key|api_secret|client_secret|access_token|password)"?)';
+
 const SECRET_CONTENT_PATTERNS = [
-  { name: "Private Key Header", regex: /-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----/ },
+  {
+    name: "Private Key Header",
+    regex: /-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----/,
+  },
   {
     name: "Hardcoded JWT Token",
     regex: /eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/,
   },
   {
-    name: "Generic API Secret Key",
-    regex:
-      /\b(?:api_key|api_secret|client_secret|access_token|password)\b\s*[:=]\s*(?:["'][A-Za-z0-9+/=_-]{16,}["']|[A-Za-z0-9+/=_-]{16,})/i,
+    name: "Generic Quoted Secret String Literal",
+    // Matches quoted string literals of 16+ chars assigned to secret keys across all files
+    regex: new RegExp(
+      `${SECRET_KEY_PATTERN}\\s*[:=]\\s*["'][A-Za-z0-9+/=_-]{16,}["']`,
+      "i",
+    ),
   },
   {
     name: "AWS Access Key ID",
-    regex: /(?:A3T[A-Z0-9]|AKIA|AGPA|AIDA|AROA|AIPA|ANPA|ANVA|ASIA)[A-Z0-9]{16}/,
+    regex:
+      /(?:A3T[A-Z0-9]|AKIA|AGPA|AIDA|AROA|AIPA|ANPA|ANVA|ASIA)[A-Z0-9]{16}/,
   },
   { name: "Google API / Service Account Key", regex: /AIza[0-9A-Za-z-_]{35}/ },
-  { name: "Slack Token", regex: /xox[baprs]-[0-9]{10,}-[0-9]{10,}-[a-zA-Z0-9]{24,}/ },
+  {
+    name: "Slack Token",
+    regex: /xox[baprs]-[0-9]{10,}-[0-9]{10,}-[a-zA-Z0-9]{24,}/,
+  },
 ];
+
+// Configuration file types where unquoted values are inspected
+const CONFIG_FILE_PATTERN =
+  /\.(?:properties|ini|cfg|conf|env(?:\..+)?|ya?ml|toml|txt)$/i;
+const UNQUOTED_CONFIG_SECRET_REGEX = new RegExp(
+  `${SECRET_KEY_PATTERN}\\s*[:=]\\s*[A-Za-z0-9+/=_-]{16,}(?:\\s*|$)`,
+  "im",
+);
 
 // 3. Git merge conflict markers
 const CONFLICT_MARKERS = [/^[<]{7}\s/m, /^[=]{7}\s*$/m, /^[>]{7}\s/m];
 
 // Exempt validator files by exact relative path only
-const EXEMPT_PATHS = new Set(["scripts/verify-team-hygiene.mjs", "scripts/tests/hygiene.test.mjs"]);
+const EXEMPT_PATHS = new Set([
+  "scripts/verify-team-hygiene.mjs",
+  "scripts/tests/hygiene.test.mjs",
+]);
 
 function walkDir(dir, baseDir) {
   const entries = readdirSync(dir, { withFileTypes: true });
@@ -74,11 +100,15 @@ function walkDir(dir, baseDir) {
 export function getFilesToCheck(targetDir) {
   try {
     // Attempt git ls-files with NUL delimiter for safe filename handling
-    const stdout = execFileSync("git", ["ls-files", "-z", "-co", "--exclude-standard"], {
-      cwd: targetDir,
-      encoding: "utf-8",
-      stdio: ["pipe", "pipe", "pipe"],
-    });
+    const stdout = execFileSync(
+      "git",
+      ["ls-files", "-z", "-co", "--exclude-standard"],
+      {
+        cwd: targetDir,
+        encoding: "utf-8",
+        stdio: ["pipe", "pipe", "pipe"],
+      },
+    );
     return stdout
       .split("\0")
       .map((f) => f.trim())
@@ -110,13 +140,17 @@ export function runHygieneCheck(targetDir = ROOT_DIR, options = {}) {
     for (const pattern of FORBIDDEN_FILE_PATTERNS) {
       if (pattern.test(fileName)) {
         if (fileName === ".env.example") continue;
-        results.errors.push(`[Forbidden File Name] ${relPath} matches pattern ${pattern}`);
+        results.errors.push(
+          `[Forbidden File Name] ${relPath} matches pattern ${pattern}`,
+        );
         results.passed = false;
       }
     }
 
     // Skip binary files from regex checks
-    const ext = fileName.includes(".") ? fileName.split(".").pop()?.toLowerCase() : "";
+    const ext = fileName.includes(".")
+      ? fileName.split(".").pop()?.toLowerCase()
+      : "";
     const binaryExts = new Set([
       "png",
       "jpg",
@@ -153,7 +187,24 @@ export function runHygieneCheck(targetDir = ROOT_DIR, options = {}) {
     if (!EXEMPT_PATHS.has(relPath)) {
       for (const { name, regex } of SECRET_CONTENT_PATTERNS) {
         if (regex.test(content)) {
-          results.errors.push(`[Potential Secret Detected] ${name} in ${relPath}`);
+          results.errors.push(
+            `[Potential Secret Detected] ${name} in ${relPath}`,
+          );
+          results.passed = false;
+        }
+      }
+
+      // Check unquoted secret values in configuration-type files only
+      // (avoids false positives on JS/Java identifiers like password = getPasswordFromEnvironment)
+      if (
+        CONFIG_FILE_PATTERN.test(fileName) ||
+        fileName === ".env" ||
+        fileName.startsWith(".env.")
+      ) {
+        if (UNQUOTED_CONFIG_SECRET_REGEX.test(content)) {
+          results.errors.push(
+            `[Potential Secret Detected] Unquoted Configuration Secret in ${relPath}`,
+          );
           results.passed = false;
         }
       }
@@ -173,7 +224,9 @@ export function runHygieneCheck(targetDir = ROOT_DIR, options = {}) {
 
     for (const template of requiredTemplates) {
       if (!existsSync(join(targetDir, template))) {
-        results.errors.push(`[Missing Required Template] ${template} is required but not found.`);
+        results.errors.push(
+          `[Missing Required Template] ${template} is required but not found.`,
+        );
         results.passed = false;
       }
     }
@@ -183,10 +236,13 @@ export function runHygieneCheck(targetDir = ROOT_DIR, options = {}) {
 }
 
 // CLI execution
-if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename || "")) {
+if (
+  process.argv[1] &&
+  resolve(process.argv[1]) === resolve(import.meta.filename || "")
+) {
   console.log("=== Dasi Siheung Repository Hygiene Verification ===\n");
   console.log(
-    "Scope: Common secret pattern detection, git conflict markers, collaboration templates.\n",
+    "Scope: Common secret pattern detection (quoted secret literals, unquoted config secrets), git conflict markers, mandatory collaboration templates.\n",
   );
 
   const result = runHygieneCheck(ROOT_DIR);

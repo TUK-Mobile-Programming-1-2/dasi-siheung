@@ -79,14 +79,14 @@
 1. `scripts/verify-team-hygiene.mjs`:
    - `git ls-files -z` (NUL 구분자)를 `execFileSync`로 안전하게 호출하여 공백이나 줄바꿈이 포함된 파일명을 오류 없이 수집.
    - 비 Git 임시 디렉터리(테스트 픽스처)에서는 재귀 디렉터리 순회(`walkDir`)로 자동 폴백.
-   - 일부 공통 비밀 패턴 검사: 따옴표 유무와 무관한 API 키, 프라이빗 키, 비밀번호, JWT 토큰 등 흔한 비밀 패턴의 일부를 검출 (모든 비밀·개인정보 부재를 보장하지는 않으며 휴리스틱 정규식 검사임).
+   - 일부 공통 비밀 패턴 검사: 소스 코드 전반의 따옴표 붙은 비밀 문자열 리터럴, 설정형 파일(`.properties`, `.ini`, `.cfg`, `.conf`, `.env*`, `.yml`, `.yaml`, `.toml`, `.txt`)의 unquoted 비밀값, 접두사 붙은 키(`DB_PASSWORD`, `MY_API_KEY`) 및 JSON quoted key를 검출하며, JS/Java 코드 식별자(`password = getPasswordFromEnvironment`)나 일반 설정에는 오탐하지 않도록 격리 (모든 비밀·개인정보 부재를 보장하지는 않으며 휴리스틱 정규식 검사임).
    - Git 병합 충돌 마커(`<<<<<<<`, `=======`, `>>>>>>>`) 잔존 여부 검출.
    - 필수 협업 템플릿 6종(`config.yml` 포함) 존재 여부 검증 및 누락 시 오류(`passed=false`) 처리.
    - 검사기 예외 경로는 정확한 상대 경로(`scripts/verify-team-hygiene.mjs`, `scripts/tests/hygiene.test.mjs`)로만 제한.
    - **제품 빌드 미실행 안내**: 본 워크플로는 저장소 위생 전용이며, Android/Spring Boot/React 제품 빌드 및 단위/통합 테스트는 실행하지 않음을 명시.
 2. `scripts/tests/hygiene.test.mjs`:
    - `node --test` 네이티브 러너 활용.
-   - 임시 디렉터리 픽스처(`mkdtempSync`)를 생성하여 정상 디렉터리 통과, `.env`/`id_rsa`/`.pem` 검출, 충돌 마커 검출, 프라이빗 키 헤더 검출, 따옴표 없는 비밀 패턴 검출(일반 설정 무오탐), 필수 템플릿 누락 실패, 공백 포함 파일명 안전 처리를 각각 독립적으로 검증.
+   - 임시 디렉터리 픽스처(`mkdtempSync`)를 생성하여 정상 디렉터리 통과, `.env`/`id_rsa`/`.pem` 검출, 충돌 마커 검출, 프라이빗 키 헤더 검출, 설정 파일 unquoted 비밀 검출(일반 설정 무오탐), 접두사 붙은 키 검출, JS 식별자·함수 호출 무오탐, 필수 템플릿 누락 실패, 공백 포함 파일명 안전 처리를 각각 독립적으로 검증.
    - 영구적인 소스 부재를 전제하는 무의미한 assertion을 배제.
 
 ### 4.2 GitHub Actions 워크플로 (`.github/workflows/team-bootstrap-validate.yml`)
@@ -109,16 +109,18 @@
 
 ```sh
 $ node --test scripts/tests/hygiene.test.mjs
-✔ runHygieneCheck passes on current clean repository workspace (15.57ms)
-✔ clean fixture directory passes hygiene checks (6.06ms)
-✔ forbidden files (.env, id_rsa, .pem) are detected in fixture (5.39ms)
-✔ git conflict markers are detected in fixture (4.68ms)
-✔ private key pattern is detected in fixture (4.28ms)
-✔ unquoted secret values are detected without false positives on ordinary config (8.14ms)
-✔ missing required collaboration templates causes hygiene check to fail (5.05ms)
-✔ filenames with spaces and subdirectories are handled safely in fixture (4.54ms)
-ℹ tests 8
-ℹ pass 8
+✔ runHygieneCheck passes on current clean repository workspace (12.38ms)
+✔ clean fixture directory passes hygiene checks (7.19ms)
+✔ forbidden files (.env, id_rsa, .pem) are detected in fixture (7.10ms)
+✔ git conflict markers are detected in fixture (5.64ms)
+✔ private key pattern is detected in fixture (5.30ms)
+✔ unquoted secret values in config files are detected without false positives on ordinary config (9.90ms)
+✔ prefixed keys (DB_PASSWORD, MY_API_KEY) are detected in quoted and unquoted forms (6.78ms)
+✔ code identifiers and function calls in JS source files do not trigger false positives (5.28ms)
+✔ missing required collaboration templates causes hygiene check to fail (6.86ms)
+✔ filenames with spaces and subdirectories are handled safely in fixture (4.69ms)
+ℹ tests 10
+ℹ pass 10
 ℹ fail 0
 ```
 
@@ -128,7 +130,7 @@ $ node --test scripts/tests/hygiene.test.mjs
 $ node scripts/verify-team-hygiene.mjs
 === Dasi Siheung Repository Hygiene Verification ===
 
-Scope: Common secret pattern detection, git conflict markers, collaboration templates.
+Scope: Common secret pattern detection (quoted secret literals, unquoted config secrets), git conflict markers, mandatory collaboration templates.
 
 Checked 12 file(s).
 
