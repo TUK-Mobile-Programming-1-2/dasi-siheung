@@ -1,0 +1,54 @@
+name: "정책 결정 (Policy Decision)"
+description: "운영 정책, 비즈니스 규칙, 권한·동시성 경계 결정 안건"
+title: "[정책결정] "
+labels: ["decision-needed"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ### 다시시흥 정책 결정 안건 템플릿
+        - 2026-10-16 팀 회의 및 비즈니스 정책 결정 기록용입니다.
+        - 결정된 정책은 `docs/decisions/`에 ADR로 문서화되고 구현 이슈로 연계됩니다.
+  - type: textarea
+    id: topic
+    attributes:
+      label: 1. 결정 안건 및 배경
+      description: 해결해야 하는 정책적 질문과 배경을 설명해 주세요.
+      placeholder: "예: 동일 공간에 대해 같은 날짜에 2명 이상이 신청했을 때, 호스트 1명 승인 시 나머지 대기 신청자의 자동 반려 여부 결정."
+    validations:
+      required: true
+  - type: textarea
+    id: options
+    attributes:
+      label: 2. 검토 대안 (선택지 비교)
+      description: 고려 중인 대안들과 각 대안의 장단점을 적어 주세요.
+      placeholder: |
+        - 대안 A: 1명 승인 즉시 다른 대기 신청 자동 반려 및 알림 발송.
+        - 대안 B: 호스트가 수동으로 반려할 때까지 대기 상태 유지.
+    validations:
+      required: true
+  - type: textarea
+    id: system_impact
+    attributes:
+      label: 3. 시스템 및 운영 영향
+      description: API, DB 트랜잭션/동시성, 화면 UX, 관리자 검수에 미치는 영향을 기술해 주세요.
+      placeholder: "예: 대안 A 채택 시 승인 트랜잭션 내에서 비관적 락(Pessimistic Lock)으로 중복 승인을 원자적 차단해야 함."
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: 4. 잠정/최종 결정 내용 및 담당자
+      description: 결정된 사항(또는 미정 시 기한 및 담당자)을 기록해 주세요.
+      placeholder: "예: 10/16 회의에서 대안 A 채택. 백엔드 반영 담당: 원종우, QA 시나리오 반영: 윤원희."
+    validations:
+      required: true
+  - type: checkboxes
+    id: confirmation
+    attributes:
+      label: 5. 확인 사항
+      options:
+        - label: "결정 사항이 개인정보 보호 및 서비스 보안 원칙을 준수함을 확인했습니다."
+          required: true
+        - label: "미정 사항인 경우 `POLICY_PENDING` 기한과 담당자가 명시되었음을 확인했습니다."
+          required: false

@@ -1,0 +1,71 @@
+name: "버그 리포트 (Bug Report)"
+description: "결함, 동작 이상, 테스트 검증 실패 보고"
+title: "[버그] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ### 다시시흥 버그 리포트 템플릿
+        - **보안 주의**: 로그, 스크린샷, 요청 본문에 실제 API 키, 비밀번호, 개인정보가 노출되지 않도록 마스킹해 주세요.
+        - **담당 흐름**: 버그 제보 -> 담당 기능 브랜치(`feat/frontend/*`, `feat/backend/*`) 수정 -> `test` 브랜치 검증 -> `main` 반영.
+  - type: textarea
+    id: description
+    attributes:
+      label: 1. 버그 설명
+      description: 어떤 비정상 동작이 발생하는지 명확히 설명해 주세요.
+      placeholder: "예: 공간 신청 후 승인 대기 상태에서 취소 버튼을 누르면 500 오류가 발생합니다."
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction_steps
+    attributes:
+      label: 2. 재현 절차
+      description: 버그를 재현할 수 있는 상세 단계를 순서대로 적어 주세요.
+      placeholder: |
+        1. 게스트 계정으로 로그인한다.
+        2. 공간 상세 화면에서 특정 날짜를 선택하고 '신청'을 누른다.
+        3. 내 신청 목록에서 '신청 취소' 버튼을 누른다.
+        4. 오류 팝업 또는 네트워크 에러 발생.
+    validations:
+      required: true
+  - type: textarea
+    id: expected_vs_actual
+    attributes:
+      label: 3. 기대 동작 vs 실제 동작
+      description: 정상적으로 동작해야 하는 결과와 현재 일어나는 현상을 비교해 주세요.
+      placeholder: |
+        - 기대 동작: 신청 상태가 '취소됨'으로 변경되고 공간의 예약 슬롯이 즉시 해제된다.
+        - 실제 동작: 500 Internal Server Error 발생 및 상태 변경 실패.
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: 4. 영향 대상 컴포넌트
+      description: 문제가 발생하는 컴포넌트를 선택해 주세요.
+      options:
+        - "모바일 앱 (Android / Kotlin Compose)"
+        - "관리자 웹 (React)"
+        - "백엔드 서버 (Spring Boot / API)"
+        - "데이터베이스 (PostgreSQL / 트랜잭션·경합)"
+        - "CI / 인프라 / 개발 도구"
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: 5. 실행 환경
+      description: 테스트를 수행한 기기, 브라우저, 로컬/테스트 서버 환경을 적어 주세요.
+      placeholder: "예: Android 14 Emulator, Chrome 129, 로컬 PostgreSQL 16"
+    validations:
+      required: false
+  - type: checkboxes
+    id: confirmation
+    attributes:
+      label: 6. 사전 확인
+      options:
+        - label: "첨부한 로그와 내용에 실제 토큰, 비밀번호, 개인정보가 없음을 확인했습니다."
+          required: true
+        - label: "동일한 내용의 열린 버그 이슈가 없음을 검색했습니다."
+          required: true

@@ -1,0 +1,65 @@
+name: "기능 논의 (Feature Proposal)"
+description: "새로운 기능 제안, 제안서(P0/P1) 범위 논의, 시제품 재사용 범위 검토"
+title: "[기능논의] "
+labels: ["team-discussion", "enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ### 다시시흥 사람 팀 기능 논의 템플릿
+        - **보안 주의**: 실제 API 키, 비밀번호, SMS OTP, 개인정보를 절대 입력하지 마세요.
+        - **팀 역할(PDF p10)**: 김예지(PM/모바일/main), 손유담(디자인/UI), 이우진(관리자웹/frontend), 원종우(API/DB/backend), 윤원희(QA/test).
+        - **시제품 구분**: 개인 시제품(F01~F21)은 참고용이며, 팀 합의 후 채택된 항목만 기능 브랜치 및 PR로 진행합니다.
+  - type: textarea
+    id: summary
+    attributes:
+      label: 1. 기능 개요 및 사용자 문제
+      description: 어떤 문제를 해결하기 위한 기능인지 간결하게 설명해 주세요.
+      placeholder: "예: 빈 상가 공간을 단기 임대하려는 호스트가 공간 정보를 등록하고 관리자 검수를 요청할 수 있어야 합니다."
+    validations:
+      required: true
+  - type: dropdown
+    id: proposal_category
+    attributes:
+      label: 2. 제안서(PDF p7) 분류
+      description: 제안서 기준 우선순위 범주를 선택해 주세요.
+      options:
+        - "P0: 공간등록/관리자검수, 지도·목록 탐색, 신청·승인, 계정·역할"
+        - "P1: 관심·후기·전후 사진·외부 임대 링크·커뮤니티"
+        - "제외 대상 검토 (결제, 전자계약, AI 추천은 제안서 초기 제외)"
+        - "기타 신규 제안"
+    validations:
+      required: true
+  - type: textarea
+    id: user_flow
+    attributes:
+      label: 3. 사용자 흐름 및 화면 구성
+      description: 사용자의 화면 이동 흐름 및 필요한 UI 컴포넌트를 기술해 주세요.
+      placeholder: "1) 공간 등록 폼 입력 -> 2) 임시저장/제출 -> 3) 관리자 검수 대기 상태 표시"
+    validations:
+      required: true
+  - type: textarea
+    id: prototype_reuse
+    attributes:
+      label: 4. 개인 시제품(F01~F21) 재사용 계획
+      description: 기존 시제품 구현을 재사용할지, 수정 또는 신규 작성할지 기술해 주세요.
+      placeholder: "예: F04 공간 등록 폼 DTO는 재사용하되 주소 검색 UI는 카카오 지도 연동으로 재작성."
+    validations:
+      required: false
+  - type: textarea
+    id: pending_policies
+    attributes:
+      label: 5. 미정 정책 및 제외 범위
+      description: 운영 지역, 동시 승인 차단, 취소·점유 해제 등 미정인 정책 사항을 기술해 주세요.
+      placeholder: "예: 승인 대기 중 중복 신청자의 자동 반려 및 공간 점유 해제 절차 결정 필요."
+    validations:
+      required: false
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: 6. 작성 확인
+      options:
+        - label: "실제 인증 토큰, 비밀번호, 개인정보가 포함되지 않았음을 확인했습니다."
+          required: true
+        - label: "제안서 P0/P1 및 개인 시제품과의 차이점을 검토했습니다."
+          required: true
